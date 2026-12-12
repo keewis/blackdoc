@@ -34,6 +34,9 @@ from blackdoc.tests.data import doctest as data
             '"""',
             id="multiple lines double quotes",
         ),
+        pytest.param("r'''a'''", "'''", id="raw string single quotes"),
+        pytest.param('Rb"""a"""', '"""', id="raw bytes double quotes"),
+        pytest.param("f'''{a}'''", "'''", id="f-string single quotes"),
     ),
 )
 def test_detect_docstring_quotes(string, expected):
@@ -396,6 +399,18 @@ def prepare_lines(lines, remove_prompt=False):
             '"""',
             '>>> s = """triple-quoted string"""',
             id="triple-quoted string",
+        ),
+        pytest.param(
+            's = r"""raw\\string"""',
+            "'''",
+            ">>> s = r'''raw\\string'''",
+            id="triple-quoted raw string",
+        ),
+        pytest.param(
+            's = f"""{x} items"""',
+            "'''",
+            ">>> s = f'''{x} items'''",
+            id="triple-quoted f-string",
         ),
         pytest.param(
             textwrap.dedent('''\
