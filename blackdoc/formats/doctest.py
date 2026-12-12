@@ -204,9 +204,14 @@ def split_by_statement(code_unit):
 
         return lineno
 
-    content = ast.parse(code_unit).body
-
     lines = code_unit.split("\n")
+    try:
+        content = ast.parse(code_unit).body
+    except SyntaxError:
+        # `black` formats some code that is not valid python, like
+        # `False = 1`: keep it as a single statement
+        return [lines]
+
     if not content:
         return [lines]
 

@@ -427,6 +427,12 @@ def prepare_lines(lines, remove_prompt=False):
                 """.rstrip()),
             id="docstring and triple-quoted string",
         ),
+        pytest.param(
+            "False = 123",
+            None,
+            ">>> False = 123",
+            id="code that ast cannot parse",
+        ),
     ),
 )
 def test_reformatting_func(code_unit, docstring_quotes, expected):
