@@ -75,6 +75,15 @@ def tokenize_string(code):
     return tokenize.generate_tokens(readline)
 
 
+# since python 3.12 f-strings (and t-strings since 3.14) are split into several
+# tokens, with the prefix and quotes in the first and the quotes in the last one
+string_token_types = {tokenize.STRING} | {
+    getattr(tokenize, name)
+    for name in ["FSTRING_START", "FSTRING_END", "TSTRING_START", "TSTRING_END"]
+    if hasattr(tokenize, name)
+}
+
+
 def extract_string_tokens(code):
     tokens = tokenize_string(code)
 
@@ -82,12 +91,18 @@ def extract_string_tokens(code):
     return (
         token
         for token in suppress(tokens, TokenError)
-        if token is not None and token.type == tokenize.STRING
+        if token is not None and token.type in string_token_types
     )
+
+
+def strip_string_prefix(string):
+    # prefixes like `r` or `b` come before the quotes of a string literal
+    return string.lstrip("bBfFrRtTuU")
 
 
 def detect_docstring_quotes(code_unit):
     def extract_quotes(string):
+        string = strip_string_prefix(string)
         if string.startswith("'''") and string.endswith("'''"):
             return "'''"
         elif string.startswith('"""') and string.endswith('"""'):
@@ -155,14 +170,16 @@ def restore_quotes(code_unit, original_quotes):
     triple_quote_tokens = [
         token
         for token in string_tokens
-        if token.string.startswith(to_replace) and token.string.endswith(to_replace)
+        if strip_string_prefix(token.string).startswith(to_replace)
+        and token.string.endswith(to_replace)
     ]
 
     offsets = line_offsets(code_unit)
     mutable_string = io.StringIO(code_unit)
     for token in triple_quote_tokens:
-        # find the offset in the stream
-        start = compute_offset(token.start, offsets)
+        prefix_length = len(token.string) - len(strip_string_prefix(token.string))
+        # find the offset in the stream, after the string prefix
+        start = compute_offset(token.start, offsets) + prefix_length
         end = compute_offset(token.end, offsets) - 3
 
         mutable_string.seek(start)
